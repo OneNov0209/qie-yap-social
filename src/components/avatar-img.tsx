@@ -5,12 +5,12 @@ export function Avatar({
   size = 48,
   className,
 }: {
-  seed: string;
+  seed?: string | null;
   size?: number;
   className?: string;
-}) {
-  
-  const isImageUrl = seed.startsWith('http://') || seed.startsWith('https://');
+}) { 
+  const safeSeed = seed || "default";
+  const isImageUrl = safeSeed.startsWith("http://") || safeSeed.startsWith("https://");
   
   return (
     <div
@@ -22,17 +22,16 @@ export function Avatar({
     >
       {isImageUrl ? (
         <img
-          src={seed}
+          src={safeSeed}
           alt="Avatar"
           className="h-full w-full object-cover"
           onError={(e) => {
-            
-            (e.target as HTMLImageElement).src = `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffdfbf,ffd5dc`;
+            (e.target as HTMLImageElement).src = `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(safeSeed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffdfbf,ffd5dc`;
           }}
         />
       ) : (
         <img
-          src={`https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffdfbf,ffd5dc`}
+          src={`https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(safeSeed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffdfbf,ffd5dc`}
           alt="Avatar"
           className="h-full w-full object-cover"
         />
