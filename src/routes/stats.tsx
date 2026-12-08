@@ -7,7 +7,7 @@ import { API_BASE, shortAddr } from "@/lib/posts";
 import { 
   BarChart3, Users, MessageCircle, Coins, TrendingUp, 
   Zap, ArrowLeft, Loader2, Activity, ShieldCheck, 
-  Trophy, Clock, Flame, UserCheck, Calendar
+  Trophy, Clock, Flame
 } from "lucide-react";
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer 
@@ -181,19 +181,19 @@ function StatsPage() {
         {advanced && (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
             <div className="rounded-2xl border border-blue-500/30 bg-blue-500/5 p-4">
-              <p className="text-[10px] uppercase tracking-wider text-blue-500 font-bold">DAU</p>
+              <p className="text-[10px] uppercase tracking-wider text-blue-500 font-bold">Day</p>
               <p className="text-2xl font-bold text-blue-500">{advanced.dau}</p>
-              <p className="text-[10px] text-muted-foreground">Daily Active</p>
+              <p className="text-[10px] text-muted-foreground">Active users</p>
             </div>
             <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4">
-              <p className="text-[10px] uppercase tracking-wider text-emerald-500 font-bold">WAU</p>
+              <p className="text-[10px] uppercase tracking-wider text-emerald-500 font-bold">Week</p>
               <p className="text-2xl font-bold text-emerald-500">{advanced.wau}</p>
-              <p className="text-[10px] text-muted-foreground">Weekly Active</p>
+              <p className="text-[10px] text-muted-foreground">Active users</p>
             </div>
             <div className="rounded-2xl border border-purple-500/30 bg-purple-500/5 p-4">
-              <p className="text-[10px] uppercase tracking-wider text-purple-500 font-bold">MAU</p>
+              <p className="text-[10px] uppercase tracking-wider text-purple-500 font-bold">Month</p>
               <p className="text-2xl font-bold text-purple-500">{advanced.mau}</p>
-              <p className="text-[10px] text-muted-foreground">Monthly Active</p>
+              <p className="text-[10px] text-muted-foreground">Active users</p>
             </div>
             <div className="rounded-2xl border border-gold/30 bg-gold/5 p-4">
               <p className="text-[10px] uppercase tracking-wider text-gold font-bold">D1 Retention</p>
