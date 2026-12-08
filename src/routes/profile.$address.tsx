@@ -12,6 +12,8 @@ import { useAuth } from "@/lib/auth-store";
 import { shortAddr, type FeedPost, fetchUserPosts, API_BASE } from "@/lib/posts";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { QieBadgeChip } from "@/components/qie-badge";
+import { getQieBadge } from "@/lib/posts";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 export const Route = createFileRoute("/profile/$address")({
@@ -415,11 +417,12 @@ function ProfilePage() {
               <h1 className="font-display text-2xl font-bold">{profile.displayName}</h1>
               {profile.isValidator && <BadgeCheck className="size-5 text-brand" />}
               <StakingBadgeChip badge={profile.badge} />
-              {profile.qie_pass_verified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-500">
-                  QIE ID holder
-                </span>
-              )}
+              <QieBadgeChip badge={getQieBadge({
+               qie_pass_verified: profile.qie_pass_verified,
+               qie_id: profile.qie_id,
+               createdAt: profile.created_at,
+               tipTotalQie: counts.totalQieReceived,
+              })} />
               {profile.qie_id && (
                 <span className="inline-flex items-center gap-1 text-sm font-medium text-brand">
                   @{profile.qie_id}
