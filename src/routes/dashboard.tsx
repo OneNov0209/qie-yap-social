@@ -1,13 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Header } from "@/components/header";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-store";
 import { getQieBalance } from "@/lib/qie-chain";
 import { API_BASE } from "@/lib/posts";
-import { ArrowLeft, Coins, TrendingUp, Users, Wallet, History, Percent, Loader2 } from "lucide-react";
+import { ArrowLeft, Coins, TrendingUp, Users, Wallet, History, Percent, Loader2, Sparkles, Zap, Rocket } from "lucide-react";
 import { toast } from "sonner";
-import { BROQ_TOKEN } from "@/lib/tokens";
 
 const DEV_WALLET = import.meta.env.VITE_DEV_WALLET || "";
 
@@ -42,6 +40,8 @@ interface DashboardStats {
   followers: number;
   following: number;
   recent_tips: RecentTip[];
+  super_yaps?: number;
+  boosts?: number;
 }
 
 function DashboardPage() {
@@ -107,7 +107,7 @@ function DashboardPage() {
           <Link to="/" className="text-muted-foreground hover:text-foreground">
             <ArrowLeft className="size-5" />
           </Link>
-          <h1 className="font-display text-2xl font-bold">Dashboard</h1>
+          <h1 className="font-display text-2xl font-bold">Creator Dashboard</h1>
         </div>
 
         {loading ? (
@@ -121,50 +121,51 @@ function DashboardPage() {
           </div>
         ) : (
           <>
-            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-              Tips Received
+            {/* Earnings Section */}
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+              💰 Earnings
             </h2>
             <div className="grid grid-cols-2 gap-4 mb-6">
               <StatCard
                 icon={<Coins className="size-6 text-brand" />}
                 label="QIE Tips"
-                value={`${qieTotal.toFixed(4)} QIE`}
-                sub={`${stats?.qie.count || 0} tips`}
+                value={`${qieTotal.toFixed(4)}`}
+                suffix="QIE"
+                sub={`${stats?.qie.count || 0} tips received`}
               />
               <StatCard
                 icon={<Coins className="size-6 text-purple-500" />}
                 label="BROQ Tips"
-                value={`${(stats?.broq.total_received || 0).toLocaleString('id-ID')} BROQ`}
-                sub={`${stats?.broq.count || 0} tips`}
+                value={`${(stats?.broq.total_received || 0).toLocaleString('id-ID')}`}
+                suffix="BROQ"
+                sub={`${stats?.broq.count || 0} tips received`}
               />
             </div>
 
-            {isDev && (
-              <>
-                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                  Platform Earnings
-                </h2>
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  <StatCard
-                    icon={<Percent className="size-6 text-gold" />}
-                    label="Platform Fee (2% QIE)"
-                    value={`${platformFeeEarned.toFixed(4)} QIE`}
-                    sub="Only from QIE tips"
-                  />
-                  <StatCard
-                    icon={<Wallet className="size-6 text-brand" />}
-                    label="Wallet Balance"
-                    value={`${walletBalance.toFixed(4)} QIE`}
-                    sub="On-chain balance"
-                  />
-                </div>
-              </>
-            )}
-
-            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-              Activity
+            {/* Premium Actions */}
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+              ✨ Premium Activity
             </h2>
-            <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              <StatCard
+                icon={<Sparkles className="size-6 text-gold" />}
+                label="Super Yaps"
+                value={`${stats?.super_yaps || 0}`}
+                sub="Premium posts created"
+              />
+              <StatCard
+                icon={<Zap className="size-6 text-purple-500" />}
+                label="Boosts"
+                value={`${stats?.boosts || 0}`}
+                sub="Posts promoted"
+              />
+            </div>
+
+            {/* Activity */}
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+              📊 Activity
+            </h2>
+            <div className="grid grid-cols-3 gap-3 mb-6">
               <StatCard
                 icon={<TrendingUp className="size-5 text-brand" />}
                 label="Yaps"
@@ -182,6 +183,32 @@ function DashboardPage() {
               />
             </div>
 
+            {/* Dev Earnings (only for dev wallet) */}
+            {isDev && (
+              <>
+                <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                  🔧 Platform Earnings (Dev)
+                </h2>
+                <div className="grid grid-cols-2 gap-4 mb-6">
+                  <StatCard
+                    icon={<Percent className="size-6 text-gold" />}
+                    label="Platform Fee (2% QIE)"
+                    value={`${platformFeeEarned.toFixed(4)}`}
+                    suffix="QIE"
+                    sub="Only from QIE tips"
+                  />
+                  <StatCard
+                    icon={<Wallet className="size-6 text-brand" />}
+                    label="Wallet Balance"
+                    value={`${walletBalance.toFixed(4)}`}
+                    suffix="QIE"
+                    sub="On-chain balance"
+                  />
+                </div>
+              </>
+            )}
+
+            {/* Recent Tips */}
             <div className="rounded-xl border border-border bg-card/50 p-4">
               <div className="flex items-center gap-2 mb-4">
                 <History className="size-5 text-muted-foreground" />
@@ -232,21 +259,26 @@ function StatCard({
   icon,
   label,
   value,
+  suffix,
   sub,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
+  suffix?: string;
   sub?: string;
 }) {
   return (
     <div className="rounded-xl border border-border bg-card/50 p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-sm text-muted-foreground">{label}</span>
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs text-muted-foreground">{label}</span>
         {icon}
       </div>
-      <p className="mt-2 text-xl font-bold">{value}</p>
-      {sub && <p className="text-[11px] text-muted-foreground mt-1">{sub}</p>}
+      <p className="text-xl font-bold">
+        {value}
+        {suffix && <span className="text-xs font-normal text-muted-foreground ml-1">{suffix}</span>}
+      </p>
+      {sub && <p className="text-[10px] text-muted-foreground mt-1">{sub}</p>}
     </div>
   );
 }
