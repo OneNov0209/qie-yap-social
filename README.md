@@ -32,7 +32,7 @@ Users can post "Yaps", upload images, share link previews, send on-chain **Tips*
 - **Network:** QIE Mainnet (Chain ID: 1990)
 - **RPC URL:** `https://rpc-evm.qie.onenov.xyz`
 - **Explorer:** `https://mainnet.qie.digital`
-- **Contract Address:** `[0x2A433A09e0Ce2766affb89E774BbdC3c29044D0a](https://mainnet.qie.digital/address/0x2A433A09e0Ce2766affb89E774BbdC3c29044D0a?tab=contract)`
+- **Contract Address:** [0x2A433A09e0Ce2766affb89E774BbdC3c29044D0a](https://mainnet.qie.digital/address/0x2A433A09e0Ce2766affb89E774BbdC3c29044D0a?tab=contract)
 - **Treasury / Dev Wallet:** `0x109b18b9cb9ec1C9CED114A13FfA86F8c13CFa7a`
 
 ### 🧾 Contract Source Code (`QieYap.sol`)
