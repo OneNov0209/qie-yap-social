@@ -32,14 +32,20 @@ interface StatsData {
   totalTx: number;
 }
 
-interface TopUser {
+// ✅ Samakan dengan LeaderboardEntry di leaderboard.tsx
+interface LeaderboardEntry {
+  id: string;
   address: string;
-  display_name: string;
-  qie_id: string | null;
-  avatar_seed: string;
-  total_qie_received: number;
-  total_broq_received: number;
-  follower_count: number;
+  displayName: string;
+  username: string;
+  avatarSeed: string;
+  badge: string;
+  totalTipsReceived: number;
+  totalQieReceived: number;
+  totalBroqReceived: number;
+  yapCount: number;
+  followerCount: number;
+  isValidator: boolean;
 }
 
 interface RecentActivity {
@@ -56,7 +62,7 @@ function StatsPage() {
     activeUsers: 0, totalUsers: 0, totalTx: 0,
   });
   const [chartData, setChartData] = useState<any[]>([]);
-  const [topUsers, setTopUsers] = useState<TopUser[]>([]);
+  const [topUsers, setTopUsers] = useState<LeaderboardEntry[]>([]);
   const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [chartLoading, setChartLoading] = useState(true);
@@ -198,16 +204,17 @@ function StatsPage() {
             ) : (
               <div className="space-y-3">
                 {topUsers.map((u, i) => (
-                  <Link key={u.address || i} to="/profile/$address" params={{ address: u.address || "" }} className="flex items-center gap-3 p-2 rounded-xl hover:bg-muted/50 transition-colors">
+                  <Link key={u.id || u.address || i} to="/profile/$address" params={{ address: u.address || "" }} className="flex items-center gap-3 p-2 rounded-xl hover:bg-muted/50 transition-colors">
                     <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">{i + 1}</div>
-                    <Avatar seed={u.avatar_seed || u.address || "default"} size={32} />
+                    <Avatar seed={u.avatarSeed || u.address || "default"} size={32} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{u.display_name || shortAddr(u.address || "")}</p>
-                      {u.qie_id && <p className="text-[10px] text-brand truncate">@{u.qie_id}</p>}
+                      <p className="text-sm font-medium truncate">{u.displayName || u.username || shortAddr(u.address || "")}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs font-bold text-brand">{Number(u.total_qie_received || 0).toFixed(2)} QIE</p>
-                      <p className="text-[10px] text-purple-500">{Number(u.total_broq_received || 0).toLocaleString('id-ID')} BROQ</p>
+                      <p className="text-xs font-bold text-brand">{Number(u.totalQieReceived || u.totalTipsReceived || 0).toFixed(2)} QIE</p>
+                      {Number(u.totalBroqReceived || 0) > 0 && (
+                        <p className="text-[10px] text-purple-500">{Number(u.totalBroqReceived || 0).toLocaleString('id-ID')} BROQ</p>
+                      )}
                     </div>
                   </Link>
                 ))}
