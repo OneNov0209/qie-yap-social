@@ -619,49 +619,53 @@ export function PostCard({ post }: { post: FeedPost }) {
       </div>
 
       <div className="ml-[60px] mt-1 flex flex-wrap items-center gap-2 border-t border-border/20 pt-3">
-        <button
-          onClick={handleOpenTipModal}
-          disabled={isProcessing}
-          className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF0A6C] to-[#0040FF] px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-brand-start/25 transition-all hover:scale-105 hover:shadow-lg disabled:opacity-50 disabled:hover:scale-100"
-        >
-          {hasAnyTip ? (
-            <span className="flex items-center gap-2">
-              {tipQie > 0 && (
-                <span className="flex items-center gap-1">
-                  💎 {tipQie < 1 ? tipQie.toFixed(4) : tipQie.toFixed(2)} QIE
-                </span>
-              )}
-              {tipBroq > 0 && (
-                <span className="flex items-center gap-1 border-l border-white/30 pl-2">
-                  🪙 {tipBroq.toLocaleString('id-ID', { maximumFractionDigits: 2 })} BROQ
-                </span>
-              )}
-            </span>
-          ) : (
-            <span>💎 Tip</span>
-          )}
-        </button>
-
-        {/* Quick Tip Buttons */}
-        <div className="flex items-center gap-1">
-          {["0.1", "1", "10"].map((amt) => (
+        {/* Tombol Tip hanya muncul jika bukan pemilik postingan */}
+        {!isOwner && (
+          <>
             <button
-              key={amt}
-              onClick={(e) => handleQuickTip(e, amt)}
-              disabled={!!quickTipLoading || isProcessing}
-              className={cn(
-                "rounded-full border border-brand/30 bg-brand/5 px-2.5 py-1 text-[10px] font-bold text-brand transition-all hover:bg-brand hover:text-white disabled:opacity-50",
-                quickTipLoading === amt && "animate-pulse"
-              )}
+              onClick={handleOpenTipModal}
+              disabled={isProcessing}
+              className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF0A6C] to-[#0040FF] px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-brand-start/25 transition-all hover:scale-105 hover:shadow-lg disabled:opacity-50 disabled:hover:scale-100"
             >
-              {quickTipLoading === amt ? (
-                <Loader2 className="inline size-3 animate-spin" />
+              {hasAnyTip ? (
+                <span className="flex items-center gap-2">
+                  {tipQie > 0 && (
+                    <span className="flex items-center gap-1">
+                      💎 {tipQie < 1 ? tipQie.toFixed(4) : tipQie.toFixed(2)} QIE
+                    </span>
+                  )}
+                  {tipBroq > 0 && (
+                    <span className="flex items-center gap-1 border-l border-white/30 pl-2">
+                      🪙 {tipBroq.toLocaleString('id-ID', { maximumFractionDigits: 2 })} BROQ
+                    </span>
+                  )}
+                </span>
               ) : (
-                `${amt} QIE`
+                <span>💎 Tip</span>
               )}
             </button>
-          ))}
-        </div>
+
+            <div className="flex items-center gap-1">
+              {["0.1", "1", "10"].map((amt) => (
+                <button
+                  key={amt}
+                  onClick={(e) => handleQuickTip(e, amt)}
+                  disabled={!!quickTipLoading || isProcessing}
+                  className={cn(
+                    "rounded-full border border-brand/30 bg-brand/5 px-2.5 py-1 text-[10px] font-bold text-brand transition-all hover:bg-brand hover:text-white disabled:opacity-50",
+                    quickTipLoading === amt && "animate-pulse"
+                  )}
+                >
+                  {quickTipLoading === amt ? (
+                    <Loader2 className="inline size-3 animate-spin" />
+                  ) : (
+                    `${amt} QIE`
+                  )}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
 
         {isOwner && (
           <button
