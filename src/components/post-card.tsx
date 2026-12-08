@@ -11,6 +11,7 @@ import { toggleLike, toggleRepost, toggleBookmark, type FeedPost, relativeTime, 
 import { sendTip, boostPost, createSuperYap, checkWalletConnection } from "@/lib/qie-chain";
 import { BROQ_TOKEN, ERC20_ABI } from "@/lib/tokens";
 import { createWalletClient, custom, parseUnits, defineChain } from "viem";
+import { fireConfetti } from "@/lib/confetti";
 
 const QIE_CHAIN_FOR_WALLET = defineChain({
   id: 1990,
@@ -71,6 +72,7 @@ export function PostCard({ post }: { post: FeedPost }) {
   const [tipAmount, setTipAmount] = useState('');
   const [tipSending, setTipSending] = useState(false);
   const [broqBalance, setBroqBalance] = useState<string>('0');
+  const [quickTipLoading, setQuickTipLoading] = useState<string | null>(null);
 
   const [tipQie, setTipQie] = useState<number>(post?.tipTotalQie ?? 0);
   const [tipBroq, setTipBroq] = useState<number>(post?.tipTotalBroq ?? 0);
@@ -93,7 +95,6 @@ export function PostCard({ post }: { post: FeedPost }) {
   }, [lightboxImage, isTipModalOpen]);
 
   const handleCardClick = (e: React.MouseEvent) => {
-    // Don't navigate if user clicked a button, link, or input
     const target = e.target as HTMLElement;
     if (target.closest('button') || target.closest('a') || target.closest('input') || target.closest('textarea')) {
       return;
@@ -277,6 +278,7 @@ export function PostCard({ post }: { post: FeedPost }) {
 
       toast.dismiss(toastId);
       toast.success(`${tipToken} tip sent! Tx: ${hash.slice(0, 10)}...`);
+      fireConfetti();
       setIsTipModalOpen(false);
       setTipAmount('');
     } catch (error: any) {
@@ -285,6 +287,56 @@ export function PostCard({ post }: { post: FeedPost }) {
       toast.error(error.message || "Tip failed");
     } finally {
       setTipSending(false);
+    }
+  };
+
+  const handleQuickTip = async (e: React.MouseEvent, amount: string) => {
+    e.stopPropagation();
+    if (!user) return toast("Connect your wallet to tip");
+    if (!contractAddress) return toast.error("Contract not deployed yet");
+    if (quickTipLoading) return;
+
+    const recipientUUID = post.author?.id || post.author?.address;
+    if (!recipientUUID) return toast.error("Invalid recipient");
+
+    setQuickTipLoading(amount);
+    const toastId = toast.loading(`Sending ${amount} QIE tip...`);
+
+    try {
+      const hash = await sendTip(
+        contractAddress,
+        String(post.author.address) as `0x${string}`,
+        amount,
+        `Quick tip for post ${post.id}`
+      );
+
+      const backendRes = await fetch(`${API_BASE}/tips`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          post_id: post.id,
+          from_user_id: user.id,
+          to_user_id: recipientUUID,
+          amount: parseFloat(amount),
+          tx_hash: hash,
+          token_type: "QIE",
+        }),
+      });
+
+      if (!backendRes.ok) {
+        const errText = await backendRes.text();
+        throw new Error(`Backend save failed: ${errText}`);
+      }
+
+      setTipQie(prev => prev + parseFloat(amount));
+      toast.dismiss(toastId);
+      toast.success(`${amount} QIE tip sent! 🎉`);
+      fireConfetti();
+    } catch (error: any) {
+      toast.dismiss(toastId);
+      toast.error(error.message || "Tip failed");
+    } finally {
+      setQuickTipLoading(null);
     }
   };
 
@@ -589,6 +641,27 @@ export function PostCard({ post }: { post: FeedPost }) {
             <span>💎 Tip</span>
           )}
         </button>
+
+        {/* Quick Tip Buttons */}
+        <div className="flex items-center gap-1">
+          {["0.1", "1", "10"].map((amt) => (
+            <button
+              key={amt}
+              onClick={(e) => handleQuickTip(e, amt)}
+              disabled={!!quickTipLoading || isProcessing}
+              className={cn(
+                "rounded-full border border-brand/30 bg-brand/5 px-2.5 py-1 text-[10px] font-bold text-brand transition-all hover:bg-brand hover:text-white disabled:opacity-50",
+                quickTipLoading === amt && "animate-pulse"
+              )}
+            >
+              {quickTipLoading === amt ? (
+                <Loader2 className="inline size-3 animate-spin" />
+              ) : (
+                `${amt} QIE`
+              )}
+            </button>
+          ))}
+        </div>
 
         {isOwner && (
           <button
