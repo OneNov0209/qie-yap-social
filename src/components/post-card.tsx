@@ -12,6 +12,8 @@ import { sendTip, boostPost, createSuperYap, checkWalletConnection } from "@/lib
 import { BROQ_TOKEN, ERC20_ABI } from "@/lib/tokens";
 import { createWalletClient, custom, parseUnits, defineChain } from "viem";
 import { fireConfetti } from "@/lib/confetti";
+import { QieBadgeChip } from "./qie-badge";
+import { getQieBadge } from "@/lib/posts";
 
 const QIE_CHAIN_FOR_WALLET = defineChain({
   id: 1990,
@@ -473,11 +475,12 @@ export function PostCard({ post }: { post: FeedPost }) {
             
             <StakingBadgeChip badge={post.author?.badge || "shrimp"} />
             {post.author?.isValidator && <BadgeCheck className="size-4 text-brand-start fill-current" />}
-            {post.author?.qie_pass_verified && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-500">
-                QIE ID holder
-              </span>
-            )}
+            <QieBadgeChip badge={getQieBadge({ 
+            qie_pass_verified: post.author?.qie_pass_verified,
+            qie_id: post.author?.qie_id,
+             createdAt: post.author?.createdAt,
+             tipTotalQie: post.tipTotalQie,
+            })} />
             {post.author?.qie_id && (
               <span className="inline-flex items-center gap-1 text-xs font-medium text-brand">
                 @{post.author.qie_id}
