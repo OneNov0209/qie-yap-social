@@ -41,6 +41,7 @@ export function Sidebar() {
 
   const navItems = [
     { to: "/stats", label: "Stats", icon: BarChart3 },
+    { to: user ? `/profile/${user.address}` : "/profile", label: "Profile", icon: User },
     { to: "/feed", label: "Feed", icon: Home },
     { to: "/search", label: "Search", icon: Search },
     { to: "/explorer", label: "Explorer", icon: Activity },
@@ -49,7 +50,6 @@ export function Sidebar() {
     { to: "/referrals", label: "Referrals", icon: Users },
     { to: "/dashboard", label: "Dashboard", icon: Wallet },
     { to: "/leaderboard", label: "Leaderboard", icon: Trophy },
-    { to: user ? `/profile/${user.address}` : "/profile", label: "Profile", icon: User },
     { to: "/add-qie-network", label: "Add Network", icon: PlusCircle },
     { to: "/projects", label: "Projects", icon: Code },
   ];
