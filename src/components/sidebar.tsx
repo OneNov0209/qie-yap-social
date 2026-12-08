@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Search, Activity, Wallet, Trophy, User, Coins, PlusCircle, X, Menu, Code, Users } from "lucide-react";
+import { Home, Search, Activity, Wallet, Trophy, User, Coins, PlusCircle, X, Menu, Code, Users, BarChart3 } from "lucide-react";
 import { useAuth } from "@/lib/auth-store";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
