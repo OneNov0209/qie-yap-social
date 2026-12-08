@@ -7,7 +7,7 @@ import { API_BASE, shortAddr } from "@/lib/posts";
 import { 
   BarChart3, Users, MessageCircle, Coins, TrendingUp, 
   Zap, ArrowLeft, Loader2, Activity, ShieldCheck, 
-  Trophy, Rocket, ArrowUpRight, Clock, Flame
+  Trophy, Clock, Flame
 } from "lucide-react";
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer 
@@ -46,9 +46,8 @@ interface RecentActivity {
   type: string;
   created_at: string;
   amount?: number;
-  from_name?: string;
-  to_name?: string;
-  content?: string;
+  from_name: string;
+  to_name: string;
 }
 
 function StatsPage() {
@@ -64,39 +63,42 @@ function StatsPage() {
   const [topLoading, setTopLoading] = useState(true);
 
   useEffect(() => {
-    // Stats
     fetch(`${API_BASE}/stats`)
       .then(res => res.ok ? res.json() : null)
       .then(data => { if (data) setStats(data); })
       .catch(err => console.error("Stats fetch error:", err))
       .finally(() => setLoading(false));
 
-    // Chart
     fetch(`${API_BASE}/stats/chart?days=30`)
       .then(res => res.ok ? res.json() : null)
       .then(data => { if (data) setChartData(data); })
       .catch(err => console.error("Chart fetch error:", err))
       .finally(() => setChartLoading(false));
 
-    // Leaderboard (Top Users)
     fetch(`${API_BASE}/leaderboard?timeframe=all&limit=5`)
       .then(res => res.ok ? res.json() : null)
       .then(data => { if (data) setTopUsers(data); })
       .catch(err => console.error("Leaderboard fetch error:", err))
       .finally(() => setTopLoading(false));
 
-    // Recent Activity (Tips)
     fetch(`${API_BASE}/tips?limit=5`)
       .then(res => res.ok ? res.json() : null)
       .then(data => {
-        if (data) {
-          const activities = data.map((t: any) => ({
-            type: t.token_type === "BROQ" ? "BROQ Tip" : "QIE Tip",
-            created_at: t.created_at,
-            amount: t.amount,
-            from_name: t.from_user?.display_name || shortAddr(t.from_user?.address),
-            to_name: t.to_user?.display_name || shortAddr(t.to_user?.address),
-          }));
+        if (data && Array.isArray(data)) {
+          const activities = data.map((t: any) => {
+            const fromAddr = t.from_user?.address || "";
+            const toAddr = t.to_user?.address || "";
+            const fromName = t.from_user?.display_name || (fromAddr ? shortAddr(fromAddr) : "Unknown");
+            const toName = t.to_user?.display_name || (toAddr ? shortAddr(toAddr) : "Unknown");
+            
+            return {
+              type: t.token_type === "BROQ" ? "BROQ Tip" : "QIE Tip",
+              created_at: t.created_at,
+              amount: Number(t.amount) || 0,
+              from_name: fromName,
+              to_name: toName,
+            };
+          });
           setRecentActivities(activities);
         }
       })
@@ -108,8 +110,8 @@ function StatsPage() {
     { label: "Active Builders", value: stats.activeUsers, icon: Activity, color: "text-emerald-500", bg: "bg-emerald-500/10" },
     { label: "Yaps Posted", value: stats.totalYaps, icon: MessageCircle, color: "text-brand", bg: "bg-brand/10" },
     { label: "On-Chain Tx", value: stats.totalTx, icon: Zap, color: "text-purple-500", bg: "bg-purple-500/10" },
-    { label: "QIE Tipped", value: Number(stats.totalQie).toFixed(2), icon: Coins, color: "text-gold", bg: "bg-gold/10", suffix: "QIE" },
-    { label: "BROQ Tipped", value: Number(stats.totalBroq).toLocaleString("id-ID", { maximumFractionDigits: 0 }), icon: Coins, color: "text-purple-500", bg: "bg-purple-500/10", suffix: "BROQ" },
+    { label: "QIE Tipped", value: Number(stats.totalQie || 0).toFixed(2), icon: Coins, color: "text-gold", bg: "bg-gold/10", suffix: "QIE" },
+    { label: "BROQ Tipped", value: Number(stats.totalBroq || 0).toLocaleString("id-ID", { maximumFractionDigits: 0 }), icon: Coins, color: "text-purple-500", bg: "bg-purple-500/10", suffix: "BROQ" },
   ];
 
   return (
@@ -130,7 +132,6 @@ function StatsPage() {
           </div>
         </div>
 
-        {/* Stat Cards */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
           {statCards.map((card, i) => (
             <div key={i} className="rounded-2xl border border-border/50 bg-card/50 p-5 hover:bg-card/80 transition-colors">
@@ -150,7 +151,6 @@ function StatsPage() {
           ))}
         </div>
 
-        {/* Chart */}
         <div className="rounded-2xl border border-border/50 bg-card/50 p-6 mb-8">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp className="size-5 text-brand" />
@@ -185,9 +185,7 @@ function StatsPage() {
           )}
         </div>
 
-        {/* Two Columns: Leaderboard & Recent Activity */}
         <div className="grid md:grid-cols-2 gap-6 mb-8">
-          {/* Leaderboard */}
           <div className="rounded-2xl border border-border/50 bg-card/50 p-5">
             <div className="flex items-center gap-2 mb-4">
               <Trophy className="size-5 text-gold" />
@@ -200,16 +198,16 @@ function StatsPage() {
             ) : (
               <div className="space-y-3">
                 {topUsers.map((u, i) => (
-                  <Link key={u.address} to="/profile/$address" params={{ address: u.address }} className="flex items-center gap-3 p-2 rounded-xl hover:bg-muted/50 transition-colors">
+                  <Link key={u.address || i} to="/profile/$address" params={{ address: u.address || "" }} className="flex items-center gap-3 p-2 rounded-xl hover:bg-muted/50 transition-colors">
                     <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">{i + 1}</div>
-                    <Avatar seed={u.avatar_seed} size={32} />
+                    <Avatar seed={u.avatar_seed || u.address || "default"} size={32} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{u.display_name}</p>
+                      <p className="text-sm font-medium truncate">{u.display_name || shortAddr(u.address || "")}</p>
                       {u.qie_id && <p className="text-[10px] text-brand truncate">@{u.qie_id}</p>}
                     </div>
                     <div className="text-right">
-                      <p className="text-xs font-bold text-brand">{Number(u.total_qie_received).toFixed(2)} QIE</p>
-                      <p className="text-[10px] text-purple-500">{Number(u.total_broq_received).toLocaleString('id-ID')} BROQ</p>
+                      <p className="text-xs font-bold text-brand">{Number(u.total_qie_received || 0).toFixed(2)} QIE</p>
+                      <p className="text-[10px] text-purple-500">{Number(u.total_broq_received || 0).toLocaleString('id-ID')} BROQ</p>
                     </div>
                   </Link>
                 ))}
@@ -217,7 +215,6 @@ function StatsPage() {
             )}
           </div>
 
-          {/* Recent Activity */}
           <div className="rounded-2xl border border-border/50 bg-card/50 p-5">
             <div className="flex items-center gap-2 mb-4">
               <Flame className="size-5 text-brand" />
@@ -240,7 +237,7 @@ function StatsPage() {
                         <Clock className="size-3" /> {new Date(a.created_at).toLocaleString()}
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-brand shrink-0">+{Number(a.amount).toFixed(2)}</span>
+                    <span className="text-xs font-bold text-brand shrink-0">+{Number(a.amount || 0).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
@@ -248,7 +245,6 @@ function StatsPage() {
           </div>
         </div>
 
-        {/* Transparency Note */}
         <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 flex items-start gap-3">
           <ShieldCheck className="size-6 text-emerald-500 shrink-0 mt-0.5" />
           <div>
