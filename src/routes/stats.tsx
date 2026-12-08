@@ -2,10 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
-import { API_BASE } from "@/lib/posts";
+import { Avatar } from "@/components/avatar-img";
+import { API_BASE, shortAddr } from "@/lib/posts";
 import { 
   BarChart3, Users, MessageCircle, Coins, TrendingUp, 
-  Zap, ArrowLeft, Loader2, Activity, ShieldCheck
+  Zap, ArrowLeft, Loader2, Activity, ShieldCheck, 
+  Trophy, Rocket, ArrowUpRight, Clock, Flame
 } from "lucide-react";
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer 
@@ -30,27 +32,75 @@ interface StatsData {
   totalTx: number;
 }
 
+interface TopUser {
+  address: string;
+  display_name: string;
+  qie_id: string | null;
+  avatar_seed: string;
+  total_qie_received: number;
+  total_broq_received: number;
+  follower_count: number;
+}
+
+interface RecentActivity {
+  type: string;
+  created_at: string;
+  amount?: number;
+  from_name?: string;
+  to_name?: string;
+  content?: string;
+}
+
 function StatsPage() {
   const [stats, setStats] = useState<StatsData>({
     totalYaps: 0, totalQie: "0", totalBroq: "0",
     activeUsers: 0, totalUsers: 0, totalTx: 0,
   });
   const [chartData, setChartData] = useState<any[]>([]);
+  const [topUsers, setTopUsers] = useState<TopUser[]>([]);
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [chartLoading, setChartLoading] = useState(true);
+  const [topLoading, setTopLoading] = useState(true);
 
   useEffect(() => {
+    // Stats
     fetch(`${API_BASE}/stats`)
       .then(res => res.ok ? res.json() : null)
       .then(data => { if (data) setStats(data); })
       .catch(err => console.error("Stats fetch error:", err))
       .finally(() => setLoading(false));
 
+    // Chart
     fetch(`${API_BASE}/stats/chart?days=30`)
       .then(res => res.ok ? res.json() : null)
       .then(data => { if (data) setChartData(data); })
       .catch(err => console.error("Chart fetch error:", err))
       .finally(() => setChartLoading(false));
+
+    // Leaderboard (Top Users)
+    fetch(`${API_BASE}/leaderboard?timeframe=all&limit=5`)
+      .then(res => res.ok ? res.json() : null)
+      .then(data => { if (data) setTopUsers(data); })
+      .catch(err => console.error("Leaderboard fetch error:", err))
+      .finally(() => setTopLoading(false));
+
+    // Recent Activity (Tips)
+    fetch(`${API_BASE}/tips?limit=5`)
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data) {
+          const activities = data.map((t: any) => ({
+            type: t.token_type === "BROQ" ? "BROQ Tip" : "QIE Tip",
+            created_at: t.created_at,
+            amount: t.amount,
+            from_name: t.from_user?.display_name || shortAddr(t.from_user?.address),
+            to_name: t.to_user?.display_name || shortAddr(t.to_user?.address),
+          }));
+          setRecentActivities(activities);
+        }
+      })
+      .catch(err => console.error("Activity fetch error:", err));
   }, []);
 
   const statCards = [
@@ -67,13 +117,13 @@ function StatsPage() {
       <Header />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 md:px-8">
         
-        <div className="flex items-center gap-3 mb-6">
+        <div className="flex items-center gap-3 mb-8">
           <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="size-5" />
           </Link>
           <div>
-            <h1 className="font-display text-2xl font-bold flex items-center gap-2">
-              <BarChart3 className="size-6 text-brand" />
+            <h1 className="font-display text-3xl font-bold flex items-center gap-2">
+              <BarChart3 className="size-7 text-brand" />
               Public Stats
             </h1>
             <p className="text-sm text-muted-foreground">Transparent, on-chain, verifiable. Updated in real-time.</p>
@@ -83,7 +133,7 @@ function StatsPage() {
         {/* Stat Cards */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
           {statCards.map((card, i) => (
-            <div key={i} className="rounded-2xl border border-border/50 bg-card/50 p-4 hover:bg-card/80 transition-colors">
+            <div key={i} className="rounded-2xl border border-border/50 bg-card/50 p-5 hover:bg-card/80 transition-colors">
               <div className={`inline-flex size-10 items-center justify-center rounded-full ${card.bg} mb-3`}>
                 <card.icon className={`size-5 ${card.color}`} />
               </div>
@@ -101,7 +151,7 @@ function StatsPage() {
         </div>
 
         {/* Chart */}
-        <div className="rounded-2xl border border-border/50 bg-card/50 p-5 mb-8">
+        <div className="rounded-2xl border border-border/50 bg-card/50 p-6 mb-8">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp className="size-5 text-brand" />
             <h2 className="font-semibold">Daily Activity (Last 30 Days)</h2>
@@ -135,9 +185,72 @@ function StatsPage() {
           )}
         </div>
 
+        {/* Two Columns: Leaderboard & Recent Activity */}
+        <div className="grid md:grid-cols-2 gap-6 mb-8">
+          {/* Leaderboard */}
+          <div className="rounded-2xl border border-border/50 bg-card/50 p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <Trophy className="size-5 text-gold" />
+              <h2 className="font-semibold">Top Builders</h2>
+            </div>
+            {topLoading ? (
+              <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-brand" /></div>
+            ) : topUsers.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-6">No builders yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {topUsers.map((u, i) => (
+                  <Link key={u.address} to="/profile/$address" params={{ address: u.address }} className="flex items-center gap-3 p-2 rounded-xl hover:bg-muted/50 transition-colors">
+                    <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">{i + 1}</div>
+                    <Avatar seed={u.avatar_seed} size={32} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{u.display_name}</p>
+                      {u.qie_id && <p className="text-[10px] text-brand truncate">@{u.qie_id}</p>}
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs font-bold text-brand">{Number(u.total_qie_received).toFixed(2)} QIE</p>
+                      <p className="text-[10px] text-purple-500">{Number(u.total_broq_received).toLocaleString('id-ID')} BROQ</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Recent Activity */}
+          <div className="rounded-2xl border border-border/50 bg-card/50 p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <Flame className="size-5 text-brand" />
+              <h2 className="font-semibold">Recent Tips</h2>
+            </div>
+            {recentActivities.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-6">No tips yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {recentActivities.map((a, i) => (
+                  <div key={i} className="flex items-center gap-3 p-2 rounded-xl bg-muted/20">
+                    <div className="flex size-8 items-center justify-center rounded-full bg-brand/10 text-brand">
+                      <Coins className="size-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs text-foreground/80 truncate">
+                        <span className="font-semibold">{a.from_name}</span> tipped <span className="font-semibold">{a.to_name}</span>
+                      </p>
+                      <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <Clock className="size-3" /> {new Date(a.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <span className="text-xs font-bold text-brand shrink-0">+{Number(a.amount).toFixed(2)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* Transparency Note */}
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 flex items-start gap-3">
-          <ShieldCheck className="size-5 text-emerald-500 shrink-0 mt-0.5" />
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 flex items-start gap-3">
+          <ShieldCheck className="size-6 text-emerald-500 shrink-0 mt-0.5" />
           <div>
             <h3 className="text-sm font-semibold text-emerald-500">Fully Transparent</h3>
             <p className="text-xs text-muted-foreground mt-1">
