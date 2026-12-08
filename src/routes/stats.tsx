@@ -7,7 +7,7 @@ import { API_BASE, shortAddr } from "@/lib/posts";
 import { 
   BarChart3, Users, MessageCircle, Coins, TrendingUp, 
   Zap, ArrowLeft, Loader2, Activity, ShieldCheck, 
-  Trophy, Clock, Flame
+  Trophy, Clock, Flame, UserCheck, Calendar
 } from "lucide-react";
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer 
@@ -32,7 +32,14 @@ interface StatsData {
   totalTx: number;
 }
 
-// ✅ Samakan dengan LeaderboardEntry di leaderboard.tsx
+interface AdvancedStats {
+  dau: number;
+  wau: number;
+  mau: number;
+  retention: { d1: string; d7: string };
+  postsChart: any[];
+}
+
 interface LeaderboardEntry {
   id: string;
   address: string;
@@ -40,12 +47,8 @@ interface LeaderboardEntry {
   username: string;
   avatarSeed: string;
   badge: string;
-  totalTipsReceived: number;
   totalQieReceived: number;
   totalBroqReceived: number;
-  yapCount: number;
-  followerCount: number;
-  isValidator: boolean;
 }
 
 interface RecentActivity {
@@ -61,55 +64,57 @@ function StatsPage() {
     totalYaps: 0, totalQie: "0", totalBroq: "0",
     activeUsers: 0, totalUsers: 0, totalTx: 0,
   });
+  const [advanced, setAdvanced] = useState<AdvancedStats | null>(null);
   const [chartData, setChartData] = useState<any[]>([]);
   const [topUsers, setTopUsers] = useState<LeaderboardEntry[]>([]);
   const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
+  const [timeframe, setTimeframe] = useState<"all" | "week" | "month">("all");
   const [loading, setLoading] = useState(true);
   const [chartLoading, setChartLoading] = useState(true);
   const [topLoading, setTopLoading] = useState(true);
 
   useEffect(() => {
+    setLoading(true);
+    setChartLoading(true);
+
     fetch(`${API_BASE}/stats`)
       .then(res => res.ok ? res.json() : null)
       .then(data => { if (data) setStats(data); })
-      .catch(err => console.error("Stats fetch error:", err))
+      .catch(err => console.error(err))
       .finally(() => setLoading(false));
+
+    fetch(`${API_BASE}/stats/advanced?timeframe=${timeframe}`)
+      .then(res => res.ok ? res.json() : null)
+      .then(data => { if (data) setAdvanced(data); })
+      .catch(err => console.error(err));
 
     fetch(`${API_BASE}/stats/chart?days=30`)
       .then(res => res.ok ? res.json() : null)
       .then(data => { if (data) setChartData(data); })
-      .catch(err => console.error("Chart fetch error:", err))
+      .catch(err => console.error(err))
       .finally(() => setChartLoading(false));
 
-    fetch(`${API_BASE}/leaderboard?timeframe=all&limit=5`)
+    fetch(`${API_BASE}/leaderboard?timeframe=${timeframe}&limit=5`)
       .then(res => res.ok ? res.json() : null)
       .then(data => { if (data) setTopUsers(data); })
-      .catch(err => console.error("Leaderboard fetch error:", err))
+      .catch(err => console.error(err))
       .finally(() => setTopLoading(false));
 
     fetch(`${API_BASE}/tips?limit=5`)
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (data && Array.isArray(data)) {
-          const activities = data.map((t: any) => {
-            const fromAddr = t.from_user?.address || "";
-            const toAddr = t.to_user?.address || "";
-            const fromName = t.from_user?.display_name || (fromAddr ? shortAddr(fromAddr) : "Unknown");
-            const toName = t.to_user?.display_name || (toAddr ? shortAddr(toAddr) : "Unknown");
-            
-            return {
-              type: t.token_type === "BROQ" ? "BROQ Tip" : "QIE Tip",
-              created_at: t.created_at,
-              amount: Number(t.amount) || 0,
-              from_name: fromName,
-              to_name: toName,
-            };
-          });
-          setRecentActivities(activities);
+          setRecentActivities(data.map((t: any) => ({
+            type: t.token_type === "BROQ" ? "BROQ Tip" : "QIE Tip",
+            created_at: t.created_at,
+            amount: Number(t.amount) || 0,
+            from_name: t.from_user?.display_name || (t.from_user?.address ? shortAddr(t.from_user.address) : "Unknown"),
+            to_name: t.to_user?.display_name || (t.to_user?.address ? shortAddr(t.to_user.address) : "Unknown"),
+          })));
         }
       })
-      .catch(err => console.error("Activity fetch error:", err));
-  }, []);
+      .catch(err => console.error(err));
+  }, [timeframe]);
 
   const statCards = [
     { label: "Total Users", value: stats.totalUsers, icon: Users, color: "text-blue-500", bg: "bg-blue-500/10" },
@@ -125,16 +130,32 @@ function StatsPage() {
       <Header />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 md:px-8">
         
-        <div className="flex items-center gap-3 mb-8">
-          <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft className="size-5" />
-          </Link>
-          <div>
-            <h1 className="font-display text-3xl font-bold flex items-center gap-2">
-              <BarChart3 className="size-7 text-brand" />
-              Public Stats
-            </h1>
-            <p className="text-sm text-muted-foreground">Transparent, on-chain, verifiable. Updated in real-time.</p>
+        <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
+          <div className="flex items-center gap-3">
+            <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors">
+              <ArrowLeft className="size-5" />
+            </Link>
+            <div>
+              <h1 className="font-display text-3xl font-bold flex items-center gap-2">
+                <BarChart3 className="size-7 text-brand" />
+                Public Stats
+              </h1>
+              <p className="text-sm text-muted-foreground">Transparent, on-chain, verifiable. Updated in real-time.</p>
+            </div>
+          </div>
+          
+          <div className="flex gap-1 rounded-full bg-muted p-1">
+            {(["all", "week", "month"] as const).map((tf) => (
+              <button
+                key={tf}
+                onClick={() => setTimeframe(tf)}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
+                  timeframe === tf ? "bg-brand text-white shadow-md" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {tf === "all" ? "All Time" : tf === "week" ? "This Week" : "This Month"}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -157,19 +178,45 @@ function StatsPage() {
           ))}
         </div>
 
+        {advanced && (
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+            <div className="rounded-2xl border border-blue-500/30 bg-blue-500/5 p-4">
+              <p className="text-[10px] uppercase tracking-wider text-blue-500 font-bold">DAU</p>
+              <p className="text-2xl font-bold text-blue-500">{advanced.dau}</p>
+              <p className="text-[10px] text-muted-foreground">Daily Active</p>
+            </div>
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+              <p className="text-[10px] uppercase tracking-wider text-emerald-500 font-bold">WAU</p>
+              <p className="text-2xl font-bold text-emerald-500">{advanced.wau}</p>
+              <p className="text-[10px] text-muted-foreground">Weekly Active</p>
+            </div>
+            <div className="rounded-2xl border border-purple-500/30 bg-purple-500/5 p-4">
+              <p className="text-[10px] uppercase tracking-wider text-purple-500 font-bold">MAU</p>
+              <p className="text-2xl font-bold text-purple-500">{advanced.mau}</p>
+              <p className="text-[10px] text-muted-foreground">Monthly Active</p>
+            </div>
+            <div className="rounded-2xl border border-gold/30 bg-gold/5 p-4">
+              <p className="text-[10px] uppercase tracking-wider text-gold font-bold">D1 Retention</p>
+              <p className="text-2xl font-bold text-gold">{advanced.retention.d1}%</p>
+              <p className="text-[10px] text-muted-foreground">Back next day</p>
+            </div>
+            <div className="rounded-2xl border border-brand/30 bg-brand/5 p-4">
+              <p className="text-[10px] uppercase tracking-wider text-brand font-bold">D7 Retention</p>
+              <p className="text-2xl font-bold text-brand">{advanced.retention.d7}%</p>
+              <p className="text-[10px] text-muted-foreground">Back next week</p>
+            </div>
+          </div>
+        )}
+
         <div className="rounded-2xl border border-border/50 bg-card/50 p-6 mb-8">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp className="size-5 text-brand" />
             <h2 className="font-semibold">Daily Activity (Last 30 Days)</h2>
           </div>
           {chartLoading ? (
-            <div className="flex h-64 items-center justify-center">
-              <Loader2 className="size-8 animate-spin text-brand" />
-            </div>
+            <div className="flex h-64 items-center justify-center"><Loader2 className="size-8 animate-spin text-brand" /></div>
           ) : chartData.length === 0 ? (
-            <div className="flex h-64 items-center justify-center text-muted-foreground text-sm">
-              No activity data yet.
-            </div>
+            <div className="flex h-64 items-center justify-center text-muted-foreground text-sm">No activity data yet.</div>
           ) : (
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -193,62 +240,41 @@ function StatsPage() {
 
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           <div className="rounded-2xl border border-border/50 bg-card/50 p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <Trophy className="size-5 text-gold" />
-              <h2 className="font-semibold">Top Builders</h2>
-            </div>
-            {topLoading ? (
-              <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-brand" /></div>
-            ) : topUsers.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-6">No builders yet.</p>
-            ) : (
-              <div className="space-y-3">
-                {topUsers.map((u, i) => (
-                  <Link key={u.id || u.address || i} to="/profile/$address" params={{ address: u.address || "" }} className="flex items-center gap-3 p-2 rounded-xl hover:bg-muted/50 transition-colors">
-                    <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">{i + 1}</div>
-                    <Avatar seed={u.avatarSeed || u.address || "default"} size={32} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{u.displayName || u.username || shortAddr(u.address || "")}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs font-bold text-brand">{Number(u.totalQieReceived || u.totalTipsReceived || 0).toFixed(2)} QIE</p>
-                      {Number(u.totalBroqReceived || 0) > 0 && (
-                        <p className="text-[10px] text-purple-500">{Number(u.totalBroqReceived || 0).toLocaleString('id-ID')} BROQ</p>
-                      )}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
+            <div className="flex items-center gap-2 mb-4"><Trophy className="size-5 text-gold" /><h2 className="font-semibold">Top Builders</h2></div>
+            {topLoading ? <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-brand" /></div> :
+             topUsers.length === 0 ? <p className="text-xs text-muted-foreground text-center py-6">No builders yet.</p> :
+             <div className="space-y-3">
+               {topUsers.map((u, i) => (
+                 <Link key={u.id || u.address || i} to="/profile/$address" params={{ address: u.address || "" }} className="flex items-center gap-3 p-2 rounded-xl hover:bg-muted/50 transition-colors">
+                   <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">{i + 1}</div>
+                   <Avatar seed={u.avatarSeed || u.address || "default"} size={32} />
+                   <div className="min-w-0 flex-1">
+                     <p className="text-sm font-medium truncate">{u.displayName || u.username || shortAddr(u.address || "")}</p>
+                   </div>
+                   <div className="text-right">
+                     <p className="text-xs font-bold text-brand">{Number(u.totalQieReceived || 0).toFixed(2)} QIE</p>
+                     {Number(u.totalBroqReceived || 0) > 0 && <p className="text-[10px] text-purple-500">{Number(u.totalBroqReceived || 0).toLocaleString('id-ID')} BROQ</p>}
+                   </div>
+                 </Link>
+               ))}
+             </div>}
           </div>
 
           <div className="rounded-2xl border border-border/50 bg-card/50 p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <Flame className="size-5 text-brand" />
-              <h2 className="font-semibold">Recent Tips</h2>
-            </div>
-            {recentActivities.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-6">No tips yet.</p>
-            ) : (
-              <div className="space-y-3">
-                {recentActivities.map((a, i) => (
-                  <div key={i} className="flex items-center gap-3 p-2 rounded-xl bg-muted/20">
-                    <div className="flex size-8 items-center justify-center rounded-full bg-brand/10 text-brand">
-                      <Coins className="size-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs text-foreground/80 truncate">
-                        <span className="font-semibold">{a.from_name}</span> tipped <span className="font-semibold">{a.to_name}</span>
-                      </p>
-                      <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
-                        <Clock className="size-3" /> {new Date(a.created_at).toLocaleString()}
-                      </p>
-                    </div>
-                    <span className="text-xs font-bold text-brand shrink-0">+{Number(a.amount || 0).toFixed(2)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+            <div className="flex items-center gap-2 mb-4"><Flame className="size-5 text-brand" /><h2 className="font-semibold">Recent Tips</h2></div>
+            {recentActivities.length === 0 ? <p className="text-xs text-muted-foreground text-center py-6">No tips yet.</p> :
+             <div className="space-y-3">
+               {recentActivities.map((a, i) => (
+                 <div key={i} className="flex items-center gap-3 p-2 rounded-xl bg-muted/20">
+                   <div className="flex size-8 items-center justify-center rounded-full bg-brand/10 text-brand"><Coins className="size-4" /></div>
+                   <div className="min-w-0 flex-1">
+                     <p className="text-xs text-foreground/80 truncate"><span className="font-semibold">{a.from_name}</span> tipped <span className="font-semibold">{a.to_name}</span></p>
+                     <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5"><Clock className="size-3" /> {new Date(a.created_at).toLocaleString()}</p>
+                   </div>
+                   <span className="text-xs font-bold text-brand shrink-0">+{Number(a.amount || 0).toFixed(2)}</span>
+                 </div>
+               ))}
+             </div>}
           </div>
         </div>
 
@@ -258,9 +284,7 @@ function StatsPage() {
             <h3 className="text-sm font-semibold text-emerald-500">Fully Transparent</h3>
             <p className="text-xs text-muted-foreground mt-1">
               All data is pulled directly from QIE Mainnet and our public API. You can verify every transaction on the{" "}
-              <a href="https://mainnet.qie.digital" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">
-                QIE Explorer
-              </a>.
+              <a href="https://mainnet.qie.digital" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">QIE Explorer</a>.
             </p>
           </div>
         </div>
