@@ -431,3 +431,26 @@ export async function checkKycStatus(address: string): Promise<{ verified: boole
     return null;
   }
 }
+
+export type QieBadge = "verified" | "trusted" | "elite" | "none";
+
+export function getQieBadge(author: {
+  qie_pass_verified?: boolean;
+  qie_id?: string | null;
+  createdAt?: string;
+  tipTotalQie?: number;
+  replies?: number;
+}): QieBadge {
+  if (!author.qie_pass_verified) return "none";
+
+  const isVerified = author.qie_pass_verified === true;
+  const hasQieId = Boolean(author.qie_id);
+  const isOldAccount = author.createdAt
+    ? (Date.now() - new Date(author.createdAt).getTime()) > 30 * 24 * 60 * 60 * 1000
+    : false;
+  const hasHighReputation = (author.tipTotalQie || 0) > 100;
+
+  if (isVerified && hasQieId && isOldAccount && hasHighReputation) return "elite";
+  if (isVerified && hasQieId && isOldAccount) return "trusted";
+  return "verified";
+}
