@@ -40,6 +40,7 @@ export function Sidebar() {
   }, [close]);
 
   const navItems = [
+    { to: "/stats", label: "Stats", icon: BarChart3 },
     { to: "/feed", label: "Feed", icon: Home },
     { to: "/search", label: "Search", icon: Search },
     { to: "/explorer", label: "Explorer", icon: Activity },
