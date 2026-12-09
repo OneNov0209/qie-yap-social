@@ -161,7 +161,6 @@ function ProfilePage() {
         }
         setProfile(profileData);
 
-        // ✅ PARALLEL FETCH: semua request jalan bersamaan
         const [
           followersRes,
           followingRes,
@@ -178,7 +177,6 @@ function ProfilePage() {
           fetch(`${API_BASE}/stats/chart?days=7`).catch(() => null),
         ]);
 
-        // Proses responses
         if (followersRes.ok) {
           const data = await followersRes.json();
           setCounts(prev => ({ ...prev, followers: data.count || 0 }));
@@ -418,10 +416,9 @@ function ProfilePage() {
               {profile.isValidator && <BadgeCheck className="size-5 text-brand" />}
               <StakingBadgeChip badge={profile.badge} />
               <QieBadgeChip badge={getQieBadge({
-               qie_pass_verified: profile.qie_pass_verified,
-               qie_id: profile.qie_id,
-               createdAt: profile.created_at,
-               tipTotalQie: counts.totalQieReceived,
+                qie_pass_verified: profile.qie_pass_verified,
+                qie_id: profile.qie_id,
+                total_tip_qie_user: counts.totalQieReceived,
               })} />
               {profile.qie_id && (
                 <span className="inline-flex items-center gap-1 text-sm font-medium text-brand">
