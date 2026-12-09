@@ -25,6 +25,7 @@ export interface FeedPost {
     isValidator: boolean;
     qie_id?: string;
     qie_pass_verified?: boolean;
+    total_tip_qie_user?: number;
   };
   linkPreview?: {
     title: string;
@@ -43,6 +44,7 @@ export function mapPost(item: any): FeedPost {
   const isValidator = Boolean(authorData.is_validator || authorData.isValidator || item.author_is_validator || false);
   const qie_id = authorData.qie_id || null;
   const qie_pass_verified = Boolean(authorData.qie_pass_verified || false);
+  const total_tip_qie_user = Number(authorData.total_tip_qie_user || 0);
 
   let badge: "shrimp" | "fish" | "dolphin" | "shark" | "whale" = "shrimp";
   const totalQie = Number(item.tip_total_qie || 0);
@@ -76,6 +78,7 @@ export function mapPost(item: any): FeedPost {
       isValidator,
       qie_id,
       qie_pass_verified,
+      total_tip_qie_user,
     },
     linkPreview: item.link_preview || item.linkPreview || null,
   };
@@ -437,13 +440,13 @@ export type QieBadge = "verified" | "trusted" | "elite" | "none";
 export function getQieBadge(author: {
   qie_pass_verified?: boolean;
   qie_id?: string | null;
-  tipTotalQie?: number;
+  total_tip_qie_user?: number;
 }): QieBadge {
   if (!author.qie_pass_verified) return "none";
 
   const isVerified = author.qie_pass_verified === true;
   const hasQieId = Boolean(author.qie_id);
-  const hasHighReputation = (author.tipTotalQie || 0) > 100;
+  const hasHighReputation = (author.total_tip_qie_user || 0) > 100;
 
   if (isVerified && hasQieId && hasHighReputation) return "elite";
   if (isVerified && hasQieId) return "trusted";
