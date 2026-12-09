@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { createPost, API_BASE, uploadToIPFS } from "@/lib/posts";
 import { submitYapOnChain } from "@/lib/yap-onchain";
+import { ConnectPrompt } from "./connect-prompt";
 
 const MAX = 2500;
 
@@ -17,14 +18,15 @@ interface ComposerProps {
 }
 
 export function Composer({ onPosted, replyToId, onCancelReply }: ComposerProps) {
-  const { user, signMessage } = useAuth(); // ✅ Tambahkan signMessage
+  const { user, signMessage } = useAuth();
   const [text, setText] = useState("");
   const [superYap, setSuperYap] = useState(false);
   const [boostHours, setBoostHours] = useState<0 | 1 | 6 | 24>(0);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
-  
+  const [showConnectPrompt, setShowConnectPrompt] = useState(false);
+
   const [linkPreview, setLinkPreview] = useState<{
     title: string;
     description: string;
@@ -87,7 +89,7 @@ export function Composer({ onPosted, replyToId, onCancelReply }: ComposerProps) 
     const file = e.target.files?.[0];
     if (!file) return;
     if (!user) {
-      toast.error("Please connect your wallet first");
+      setShowConnectPrompt(true);
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -110,7 +112,10 @@ export function Composer({ onPosted, replyToId, onCancelReply }: ComposerProps) 
   };
 
   const submit = async () => {
-    if (!user) return toast("Connect your wallet to yap");
+    if (!user) {
+      setShowConnectPrompt(true);
+      return;
+    }
     if (!text.trim() && !mediaUrl) return toast("Write something or upload an image");
     setSubmitting(true);
     try {
@@ -198,8 +203,8 @@ export function Composer({ onPosted, replyToId, onCancelReply }: ComposerProps) 
             ref={ref}
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, MAX))}
-            placeholder={user ? "What's happening on QIE?" : "Connect your wallet to start yapping..."}
-            disabled={!user || submitting || uploading}
+            placeholder={user ? "What's happening on QIE?" : "What's happening on QIE? (Connect wallet to post)"}
+            disabled={submitting || uploading}
             className="w-full resize-none border-none bg-transparent p-0 text-lg text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-70"
             rows={4}
           />
@@ -305,26 +310,43 @@ export function Composer({ onPosted, replyToId, onCancelReply }: ComposerProps) 
                 </span>
               )}
               
-              {!user ? (
-                <button
-                  onClick={() => toast("Please connect your wallet using the button at the top right.")}
-                  className="btn-futuristic font-display text-sm tracking-wide shadow-lg shadow-brand-start/25 hover:shadow-brand-start/50"
-                >
-                  Connect Wallet
-                </button>
-              ) : (
-                <button
-                  onClick={submit}
-                  disabled={(!text.trim() && !mediaUrl) || remaining < 0 || submitting}
-                  className="btn-futuristic font-display text-base tracking-wide shadow-lg shadow-brand-start/25 hover:shadow-brand-start/50 disabled:opacity-50"
-                >
-                  {submitting ? "Yapping…" : "Yap"}
-                </button>
-              )}
+              <button
+                onClick={submit}
+                disabled={(!text.trim() && !mediaUrl) || remaining < 0 || submitting}
+                className="btn-futuristic font-display text-base tracking-wide shadow-lg shadow-brand-start/25 hover:shadow-brand-start/50 disabled:opacity-50"
+              >
+                {submitting ? "Yapping…" : "Yap"}
+              </button>
             </div>
           </div>
         </div>
       </div>
+
+      {showConnectPrompt && (
+        <div 
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4"
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowConnectPrompt(false);
+          }}
+        >
+          <div 
+            className="w-full max-w-sm rounded-2xl bg-card border border-border p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <ConnectPrompt message="Connect your wallet to start yapping" />
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowConnectPrompt(false);
+              }}
+              className="mt-4 w-full rounded-xl border border-border py-2 text-sm font-semibold text-muted-foreground hover:bg-muted transition-colors"
+            >
+              Continue Browsing
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
