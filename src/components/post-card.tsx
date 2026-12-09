@@ -14,6 +14,8 @@ import { createWalletClient, custom, parseUnits, defineChain } from "viem";
 import { fireConfetti } from "@/lib/confetti";
 import { QieBadgeChip } from "./qie-badge";
 import { getQieBadge } from "@/lib/posts";
+// IMPORT CONNECT PROMPT (Pastikan file ini sudah dibuat)
+import { ConnectPrompt } from "./connect-prompt";
 
 const QIE_CHAIN_FOR_WALLET = defineChain({
   id: 1990,
@@ -69,6 +71,9 @@ export function PostCard({ post }: { post: FeedPost }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
+  // STATE UNTUK GUEST MODE PROMPT
+  const [showConnectPrompt, setShowConnectPrompt] = useState(false);
+
   const [isTipModalOpen, setIsTipModalOpen] = useState(false);
   const [tipToken, setTipToken] = useState<'QIE' | 'BROQ'>('QIE');
   const [tipAmount, setTipAmount] = useState('');
@@ -106,7 +111,10 @@ export function PostCard({ post }: { post: FeedPost }) {
 
   const onToggleLike = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user) return toast("Connect your wallet to like yaps");
+    if (!user) {
+      setShowConnectPrompt(true); // Guest Prompt
+      return;
+    }
     if (isProcessing) return;
     setIsProcessing(true);
     const wasLiked = liked;
@@ -126,7 +134,10 @@ export function PostCard({ post }: { post: FeedPost }) {
 
   const onToggleRepost = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user) return toast("Connect your wallet to repost");
+    if (!user) {
+      setShowConnectPrompt(true); // Guest Prompt
+      return;
+    }
     if (isProcessing) return;
     setIsProcessing(true);
     const wasReposted = reposted;
@@ -146,7 +157,10 @@ export function PostCard({ post }: { post: FeedPost }) {
 
   const onToggleBookmark = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user) return toast("Connect your wallet to bookmark");
+    if (!user) {
+      setShowConnectPrompt(true); // Guest Prompt
+      return;
+    }
     if (isProcessing) return;
     setIsProcessing(true);
     const wasBookmarked = bookmarked;
@@ -185,7 +199,10 @@ export function PostCard({ post }: { post: FeedPost }) {
 
   const handleOpenTipModal = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user) return toast.error("Connect your wallet to tip");
+    if (!user) {
+      setShowConnectPrompt(true); // Guest Prompt
+      return;
+    }
     const isConnected = await checkWalletConnection();
     if (!isConnected) {
       toast.error("Please connect your QIE Wallet first");
@@ -294,7 +311,10 @@ export function PostCard({ post }: { post: FeedPost }) {
 
   const handleQuickTip = async (e: React.MouseEvent, amount: string) => {
     e.stopPropagation();
-    if (!user) return toast("Connect your wallet to tip");
+    if (!user) {
+      setShowConnectPrompt(true); // Guest Prompt
+      return;
+    }
     if (!contractAddress) return toast.error("Contract not deployed yet");
     if (quickTipLoading) return;
 
@@ -344,7 +364,10 @@ export function PostCard({ post }: { post: FeedPost }) {
 
   const handleBoost = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user) return toast.error("Connect your wallet to boost");
+    if (!user) {
+      setShowConnectPrompt(true); // Guest Prompt
+      return;
+    }
     if (!contractAddress) return toast.error("Contract not deployed yet");
     if (isProcessing) return;
 
@@ -382,7 +405,10 @@ export function PostCard({ post }: { post: FeedPost }) {
 
   const handleSuperYap = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user) return toast.error("Connect your wallet to create Super Yap");
+    if (!user) {
+      setShowConnectPrompt(true); // Guest Prompt
+      return;
+    }
     if (!contractAddress) return toast.error("Contract not deployed yet");
     if (isProcessing) return;
 
@@ -650,7 +676,7 @@ export function PostCard({ post }: { post: FeedPost }) {
               {["0.1", "1", "10"].map((amt) => (
                 <button
                   key={amt}
-                  onClick={(e) => handleQuickTip(e, amt)}
+                  onClick={(e) => user ? handleQuickTip(e, amt) : (e.stopPropagation(), setShowConnectPrompt(true))}
                   disabled={!!quickTipLoading || isProcessing}
                   className={cn(
                     "rounded-full border border-brand/30 bg-brand/5 px-2.5 py-1 text-[10px] font-bold text-brand transition-all hover:bg-brand hover:text-white disabled:opacity-50",
@@ -688,6 +714,35 @@ export function PostCard({ post }: { post: FeedPost }) {
           Boost
         </button>
       </div>
+
+      {/* ======================================================== */}
+      {/* GUEST MODE PROMPT MODAL (Sesuai Instruksi Roadmap V2)    */}
+      {/* ======================================================== */}
+      {showConnectPrompt && (
+        <div 
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4"
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowConnectPrompt(false);
+          }}
+        >
+          <div 
+            className="w-full max-w-sm rounded-2xl bg-card border border-border p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <ConnectPrompt />
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowConnectPrompt(false);
+              }}
+              className="mt-4 w-full rounded-xl border border-border py-2 text-sm font-semibold text-muted-foreground hover:bg-muted transition-colors"
+            >
+              Continue Browsing
+            </button>
+          </div>
+        </div>
+      )}
 
       {lightboxImage && typeof document !== "undefined" && createPortal(
         <div
