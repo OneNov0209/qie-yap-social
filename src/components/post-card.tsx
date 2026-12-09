@@ -476,10 +476,9 @@ export function PostCard({ post }: { post: FeedPost }) {
             <StakingBadgeChip badge={post.author?.badge || "shrimp"} />
             {post.author?.isValidator && <BadgeCheck className="size-4 text-brand-start fill-current" />}
             <QieBadgeChip badge={getQieBadge({ 
-            qie_pass_verified: post.author?.qie_pass_verified,
-            qie_id: post.author?.qie_id,
-             createdAt: post.author?.createdAt,
-             tipTotalQie: post.tipTotalQie,
+              qie_pass_verified: post.author?.qie_pass_verified,
+              qie_id: post.author?.qie_id,
+              total_tip_qie_user: post.author?.total_tip_qie_user,
             })} />
             {post.author?.qie_id && (
               <span className="inline-flex items-center gap-1 text-xs font-medium text-brand">
@@ -622,7 +621,6 @@ export function PostCard({ post }: { post: FeedPost }) {
       </div>
 
       <div className="ml-[60px] mt-1 flex flex-wrap items-center gap-2 border-t border-border/20 pt-3">
-        {/* Tombol Tip hanya muncul jika bukan pemilik postingan */}
         {!isOwner && (
           <>
             <button
