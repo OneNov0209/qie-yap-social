@@ -1,14 +1,60 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Trophy, Calendar, ShieldCheck, Sparkles, ArrowLeft, Gift, Flame, CheckCircle2, AlertTriangle } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Trophy, Calendar, ShieldCheck, Sparkles, ArrowLeft, Gift, Flame, AlertTriangle, Loader2 } from "lucide-react";
+import { API_BASE } from "@/lib/posts";
 
 export const Route = createFileRoute("/airdrop")({
   component: AirdropPage,
 });
 
+function DailyTopicCard() {
+  const [topic, setTopic] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/airdrop/daily-topic`)
+      .then(res => res.json())
+      .then(data => setTopic(data.topic))
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="mt-4 rounded-xl border border-border/50 bg-background/40 p-4 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
+        <Loader2 className="size-4 animate-spin" />
+        Loading today's topic...
+      </div>
+    );
+  }
+
+  if (!topic) {
+    return (
+      <div className="mt-4 rounded-xl border border-border/50 bg-background/40 p-4 text-center text-sm text-muted-foreground">
+        📅 No topic scheduled for today. Stay tuned!
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border-2 border-brand/40 bg-gradient-to-r from-brand/10 to-gold/10 p-5">
+      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand mb-2">
+        <Sparkles className="size-3.5" />
+        Today's Topic — Day {topic.day_number}
+      </div>
+      <p className="font-display text-lg font-bold text-foreground">
+        {topic.topic_text}
+      </p>
+      <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-brand/20 px-3 py-1 text-sm font-bold text-brand">
+        {topic.hashtag}
+      </div>
+    </div>
+  );
+}
+
 function AirdropPage() {
   return (
     <div className="min-h-screen bg-background text-foreground pb-20">
-      {/* Top Navigation */}
       <div className="sticky top-0 z-30 border-b border-border/40 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
           <Link
@@ -26,7 +72,6 @@ function AirdropPage() {
       </div>
 
       <div className="mx-auto max-w-4xl px-4 pt-8">
-        {/* Hero Section */}
         <div className="relative overflow-hidden rounded-3xl border border-brand/30 bg-gradient-to-br from-brand/20 via-card to-card p-8 shadow-2xl">
           <div className="absolute -top-24 -right-24 size-64 rounded-full bg-brand/20 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-24 -left-24 size-64 rounded-full bg-gold/10 blur-3xl pointer-events-none" />
@@ -56,7 +101,6 @@ function AirdropPage() {
           </div>
         </div>
 
-        {/* Prize Categories Overview */}
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-border/50 bg-card p-6">
             <div className="flex items-center gap-2 text-brand font-bold mb-2">
@@ -76,7 +120,6 @@ function AirdropPage() {
           </div>
         </div>
 
-        {/* Category 1 Details */}
         <section className="mt-10 rounded-2xl border border-border/50 bg-card/60 p-6 sm:p-8">
           <h2 className="font-display text-2xl font-bold flex items-center gap-2">
             📋 Category 1: Creator Engagement Leaderboard
@@ -148,7 +191,6 @@ function AirdropPage() {
           </div>
         </section>
 
-        {/* Category 2 Details */}
         <section className="mt-8 rounded-2xl border border-border/50 bg-card/60 p-6 sm:p-8">
           <h2 className="font-display text-2xl font-bold flex items-center gap-2">
             📅 Category 2: Daily Topic Bounty (150 QIE)
@@ -156,6 +198,8 @@ function AirdropPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Every day for 11 days, QIE Yap will release a <strong className="text-foreground">Daily Topic</strong> on the feed and X. Participants who create an original Yap matching the topic will receive <strong className="text-brand">1 raffle ticket</strong>.
           </p>
+
+          <DailyTopicCard />
 
           <h3 className="mt-5 text-lg font-semibold">How to Participate</h3>
           <ol className="mt-2 space-y-2 text-sm text-muted-foreground list-decimal list-inside">
@@ -171,7 +215,6 @@ function AirdropPage() {
           </div>
         </section>
 
-        {/* Anti-Farming Requirements */}
         <section className="mt-8 rounded-2xl border border-destructive/30 bg-destructive/5 p-6 sm:p-8">
           <h2 className="font-display text-2xl font-bold flex items-center gap-2 text-destructive">
             <ShieldCheck className="size-6" />
@@ -198,7 +241,6 @@ function AirdropPage() {
           </ul>
         </section>
 
-        {/* Key Dates */}
         <section className="mt-8 rounded-2xl border border-border/50 bg-card/60 p-6 sm:p-8">
           <h2 className="font-display text-2xl font-bold flex items-center gap-2">
             <Calendar className="size-6 text-brand" />
@@ -219,7 +261,6 @@ function AirdropPage() {
           </div>
         </section>
 
-          {/* Leaderboard CTA */}
         <section className="mt-8 rounded-2xl border border-brand/40 bg-gradient-to-r from-brand/10 to-gold/10 p-6 sm:p-8 text-center">
           <h2 className="font-display text-xl font-bold flex items-center justify-center gap-2">
             🔗 Leaderboard Tracking
@@ -244,7 +285,6 @@ function AirdropPage() {
           </div>
         </section>
 
-        {/* Footer Note */}
         <div className="mt-10 text-center text-sm text-muted-foreground">
           <p className="font-semibold text-foreground">
             Start yapping, build your on-chain reputation, and win a share of 500 QIE! 🚀💎
