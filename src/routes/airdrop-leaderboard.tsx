@@ -4,7 +4,7 @@ import { ArrowLeft, Loader2, Trophy, RefreshCw, Sparkles } from "lucide-react";
 import { API_BASE } from "@/lib/posts";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/airdrop/leaderboard")({
+export const Route = createFileRoute("/airdrop-leaderboard")({
   component: AirdropLeaderboard,
 });
 
