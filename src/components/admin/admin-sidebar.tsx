@@ -49,8 +49,8 @@ const NAV_GROUPS = [
   {
     label: "Airdrop",
     items: [
-      { key: "airdrop_topics", label: "Topics", icon: Sparkles },
-      { key: "airdrop_tickets", label: "Tickets", icon: Ticket },
+      { key: "airdrop_topics", label: "Topics", icon: Gift },
+      { key: "airdrop_tickets", label: "Tickets", icon: Trophy },
     ],
   },
 ];
