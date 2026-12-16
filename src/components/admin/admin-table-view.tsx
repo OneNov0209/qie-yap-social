@@ -254,6 +254,22 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
       );
     }
 
+    if (key === "post_id" && val) {
+  const postId = String(val);
+  return (
+    <a
+      href={`https://qie.yap.onenov.xyz/yap/${postId}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 font-mono text-[11px] text-brand hover:bg-brand/10 hover:underline transition-colors"
+      title={`Open post: ${postId}`}
+    >
+      {postId.slice(0, 6)}…{postId.slice(-4)}
+      <ExternalLink className="size-3" />
+    </a>
+  );
+}
+
     if (typeof val === "boolean") {
       return (
         <span
