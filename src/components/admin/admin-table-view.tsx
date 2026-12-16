@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Loader2, Search, Download, Trash2, Copy, Check, ExternalLink, ArrowUpDown, ArrowUp, ArrowDown, X, ChevronLeft, ChevronRight, Calendar, Filter } from "lucide-react";
+import { Loader2, Search, Download, Trash2, Copy, Check, ExternalLink, ArrowUpDown, ArrowUp, ArrowDown, X, ChevronLeft, ChevronRight, Calendar, Filter, Sparkles } from "lucide-react";
 import { API_BASE, adminFetch } from "@/lib/posts";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -24,13 +24,11 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Filters
   const [dateFilter, setDateFilter] = useState<FilterType>("all");
   const [boolFilter, setBoolFilter] = useState<BooleanFilter>("all");
   const [boolColumn, setBoolColumn] = useState<string>("");
   const [showFilters, setShowFilters] = useState(false);
 
-  // Load data
   useEffect(() => {
     const load = async () => {
       setLoading(true);
@@ -49,7 +47,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
     load();
   }, [tableName]);
 
-  // Auto-detect boolean & date columns
   const booleanColumns = useMemo(() => {
     if (!data.length) return [];
     const sample = data[0];
@@ -78,7 +75,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
     return Object.keys(data[0]);
   }, [data]);
 
-  // Apply filters + sort
   const processed = useMemo(() => {
     let result = [...data];
 
@@ -212,7 +208,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
     toast.success(`Exported ${processed.length} rows`);
   };
 
-  // ✅ Open full text modal
   const openFullText = (text: string, title: string) => {
     const w = window.open("", "_blank", "width=600,height=500");
     if (w) {
@@ -244,7 +239,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
       return <span className="text-muted-foreground/50">—</span>;
     }
 
-    // Tx hash → link ke explorer
     if (key === "tx_hash" && val) {
       return (
         <a
@@ -260,7 +254,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
       );
     }
 
-    // Boolean → badge
     if (typeof val === "boolean") {
       return (
         <span
@@ -274,8 +267,7 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
       );
     }
 
-    // ✅ Bio / content / description → popup on click
-    if (key === "content" || key === "description" || key === "bio") {
+    if (key === "content" || key === "description" || key === "bio" || key === "topic_text") {
       const text = String(val);
       if (!text.trim()) return <span className="text-muted-foreground/50">—</span>;
       const short = text.length > 32 ? text.slice(0, 32) + "…" : text;
@@ -290,7 +282,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
       );
     }
 
-    // ✅ Avatar seed — URL atau text
     if (key === "avatar_seed" && val) {
       const text = String(val);
       if (text.startsWith("http")) {
@@ -317,7 +308,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
       );
     }
 
-    // Address → copy button
     if (key === "address" || key.endsWith("_address")) {
       const addr = String(val);
       return (
@@ -336,7 +326,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
       );
     }
 
-    // ID / _id / _hash → copy button
     if (key === "id" || key.endsWith("_id") || key.endsWith("_hash")) {
       const fullVal = String(val);
       const shortVal = `${fullVal.slice(0, 6)}…${fullVal.slice(-4)}`;
@@ -356,7 +345,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
       );
     }
 
-    // Date → format cantik
     if (key === "created_at" || key.endsWith("_at")) {
       try {
         const d = new Date(val);
@@ -374,7 +362,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
       }
     }
 
-    // Object → JSON preview
     if (typeof val === "object") {
       const jsonStr = JSON.stringify(val);
       return (
@@ -384,12 +371,10 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
       );
     }
 
-    // Number
     if (typeof val === "number") {
       return <span className="tabular-nums text-xs">{val}</span>;
     }
 
-    // Text biasa — kalau panjang, truncate dengan title
     const text = String(val);
     if (text.length > 30) {
       return (
@@ -424,7 +409,8 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
 
   return (
     <div className="space-y-4 max-w-[1400px]">
-      {/* Toolbar */}
+      {tableName === "airdrop_topics" && <AddTopicForm onAdded={() => window.location.reload()} />}
+
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[240px]">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -476,7 +462,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
         </button>
       </div>
 
-      {/* Filter Panel */}
       {showFilters && (
         <div className="rounded-xl border border-border bg-card p-4 space-y-4">
           {hasDateColumn && (
@@ -564,7 +549,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
         </div>
       )}
 
-      {/* Active Filter Chips */}
       {hasActiveFilters && !showFilters && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-muted-foreground">Filters:</span>
@@ -589,7 +573,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
         </div>
       )}
 
-      {/* Info */}
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>
           Showing <strong className="text-foreground">{pageData.length}</strong> of{" "}
@@ -605,7 +588,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
         )}
       </div>
 
-      {/* Table */}
       <div className="overflow-auto rounded-xl border border-border bg-card" style={{ maxHeight: "calc(100vh - 320px)" }}>
         <table className="w-full text-left">
           <thead className="sticky top-0 z-10 bg-muted/80 backdrop-blur-md">
@@ -686,7 +668,6 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
         </table>
       </div>
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <div className="text-xs text-muted-foreground">
@@ -713,6 +694,88 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function AddTopicForm({ onAdded }: { onAdded: () => void }) {
+  const [day, setDay] = useState("");
+  const [date, setDate] = useState("");
+  const [text, setText] = useState("");
+  const [hashtag, setHashtag] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const submit = async () => {
+    if (!day || !date || !text || !hashtag) {
+      toast.error("All fields required");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await adminFetch(`${API_BASE}/airdrop/topics`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          day_number: parseInt(day),
+          topic_date: date,
+          topic_text: text,
+          hashtag,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed");
+      toast.success("Topic added");
+      setDay(""); setDate(""); setText(""); setHashtag("");
+      onAdded();
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-brand/30 bg-brand/5 p-4 space-y-3">
+      <div className="font-semibold text-sm flex items-center gap-1.5 text-brand">
+        <Sparkles className="size-4" />
+        Add / Update Daily Topic
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <input
+          type="number"
+          placeholder="Day #"
+          value={day}
+          onChange={(e) => setDay(e.target.value)}
+          className="rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:border-brand"
+        />
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:border-brand"
+        />
+        <input
+          type="text"
+          placeholder="#Hashtag"
+          value={hashtag}
+          onChange={(e) => setHashtag(e.target.value)}
+          className="rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:border-brand"
+        />
+        <input
+          type="text"
+          placeholder="Topic text..."
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          className="rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:border-brand"
+        />
+      </div>
+      <button
+        onClick={submit}
+        disabled={saving}
+        className="rounded-lg bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand/90 disabled:opacity-50"
+      >
+        {saving ? "Saving..." : "Save Topic"}
+      </button>
     </div>
   );
 }
