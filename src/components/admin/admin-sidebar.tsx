@@ -1,4 +1,4 @@
-import { Users, FileText, Heart, MessageCircle, Repeat, Bookmark, Coins, Gift, Rocket, Trophy, Bell, AtSign, LayoutDashboard, BarChart3, BadgeCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { Users, FileText, Heart, MessageCircle, Repeat, Bookmark, Coins, Gift, Rocket, Trophy, Bell, AtSign, LayoutDashboard, BarChart3, BadgeCheck, ChevronLeft, ChevronRight, Sparkles, Ticket } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface AdminSidebarProps {
@@ -44,6 +44,13 @@ const NAV_GROUPS = [
       { key: "projects", label: "Projects", icon: Rocket },
       { key: "hackathon_participants", label: "Hackathon", icon: Trophy },
       { key: "notifications", label: "Notifications", icon: Bell },
+    ],
+  },
+  {
+    label: "Airdrop",
+    items: [
+      { key: "airdrop_topics", label: "Topics", icon: Sparkles },
+      { key: "airdrop_tickets", label: "Tickets", icon: Ticket },
     ],
   },
 ];
