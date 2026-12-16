@@ -219,21 +219,21 @@ function AirdropPage() {
           </div>
         </section>
 
-        {/* Leaderboard CTA */}
+                {/* Leaderboard CTA */}
         <section className="mt-8 rounded-2xl border border-brand/40 bg-gradient-to-r from-brand/10 to-gold/10 p-6 sm:p-8 text-center">
           <h2 className="font-display text-xl font-bold flex items-center justify-center gap-2">
             🔗 Leaderboard Tracking
           </h2>
           <p className="mt-2 text-sm text-muted-foreground max-w-2xl mx-auto">
-            The real-time leaderboard will be available on the <code className="rounded bg-muted px-1.5 py-0.5 text-brand">/leaderboard</code> page of QIE Yap (and periodically announced on X @QieYap). All data is pulled directly from the backend — <strong className="text-foreground">no manipulation</strong>.
+            The real-time Airdrop leaderboard is available on the <code className="rounded bg-muted px-1.5 py-0.5 text-brand">/airdrop/leaderboard</code> page of QIE Yap (and periodically announced on X @QieYap). All data is pulled directly from the backend — <strong className="text-foreground">no manipulation</strong>.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link
-              to="/leaderboard"
+              to="/airdrop/leaderboard"
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF0A6C] to-[#0040FF] px-6 py-3 font-bold text-white shadow-lg shadow-brand/25 transition-all hover:scale-105"
             >
               <Trophy className="size-4" />
-              View Leaderboard
+              View Airdrop Leaderboard
             </Link>
             <Link
               to="/feed"
