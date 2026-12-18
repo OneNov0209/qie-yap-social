@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Loader2, Trophy, RefreshCw, Sparkles, Gift, Ticket } from "lucide-react";
+import { ArrowLeft, Loader2, Trophy, RefreshCw, Sparkles, Gift, Ticket, Award } from "lucide-react";
 import { API_BASE } from "@/lib/posts";
 import { cn } from "@/lib/utils";
 
@@ -34,16 +34,36 @@ interface TicketParticipant {
   total_tickets: number;
 }
 
+interface WinnerEntry {
+  id: string;
+  category: string;
+  rank: number | null;
+  prize_qie: number;
+  published_at: string;
+  display_name: string;
+  qie_id: string | null;
+  address: string;
+  avatar_seed: string;
+}
+
 const PRIZES = [130, 90, 50, 16, 16, 16, 16, 16];
 
 function AirdropLeaderboard() {
-  const [activeTab, setActiveTab] = useState<"category1" | "category2">("category1");
+  const [activeTab, setActiveTab] = useState<"category1" | "category2" | "winners">("category1");
 
   const [data, setData] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [participants, setParticipants] = useState<TicketParticipant[]>([]);
   const [loadingParticipants, setLoadingParticipants] = useState(true);
+
+  const [winners, setWinners] = useState<{
+    published: boolean;
+    published_at: string | null;
+    category1: WinnerEntry[];
+    category2: WinnerEntry[];
+  }>({ published: false, published_at: null, category1: [], category2: [] });
+  const [loadingWinners, setLoadingWinners] = useState(true);
 
   const loadCategory1 = async () => {
     setLoading(true);
@@ -71,17 +91,37 @@ function AirdropLeaderboard() {
     }
   };
 
+  const loadWinners = async () => {
+    setLoadingWinners(true);
+    try {
+      const res = await fetch(`${API_BASE}/airdrop/winners`);
+      const json = await res.json();
+      setWinners({
+        published: json.published || false,
+        published_at: json.published_at || null,
+        category1: json.category1 || [],
+        category2: json.category2 || [],
+      });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingWinners(false);
+    }
+  };
+
   useEffect(() => {
     loadCategory1();
     loadCategory2();
+    loadWinners();
   }, []);
 
   const refresh = () => {
     if (activeTab === "category1") loadCategory1();
-    else loadCategory2();
+    else if (activeTab === "category2") loadCategory2();
+    else loadWinners();
   };
 
-  const isLoading = activeTab === "category1" ? loading : loadingParticipants;
+  const isLoading = activeTab === "category1" ? loading : activeTab === "category2" ? loadingParticipants : loadingWinners;
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-20">
@@ -118,30 +158,42 @@ function AirdropLeaderboard() {
           </p>
         </div>
 
-        <div className="mb-6 grid grid-cols-2 gap-2 rounded-xl border border-border/50 bg-card/60 p-1">
+        <div className="mb-6 grid grid-cols-3 gap-2 rounded-xl border border-border/50 bg-card/60 p-1">
           <button
             onClick={() => setActiveTab("category1")}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition-colors",
+              "flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-bold transition-colors",
               activeTab === "category1"
                 ? "bg-brand text-white shadow-md"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
           >
             <Trophy className="size-4" />
-            Category 1 — Leaderboard
+            Category 1
           </button>
           <button
             onClick={() => setActiveTab("category2")}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition-colors",
+              "flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-bold transition-colors",
               activeTab === "category2"
                 ? "bg-gold text-black shadow-md"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
           >
             <Gift className="size-4" />
-            Category 2 — Bounty
+            Category 2
+          </button>
+          <button
+            onClick={() => setActiveTab("winners")}
+            className={cn(
+              "flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-bold transition-colors",
+              activeTab === "winners"
+                ? "bg-emerald-500 text-white shadow-md"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            )}
+          >
+            <Award className="size-4" />
+            Winners
           </button>
         </div>
 
@@ -182,13 +234,9 @@ function AirdropLeaderboard() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="font-bold truncate">
-                              {entry.display_name}
-                            </span>
+                            <span className="font-bold truncate">{entry.display_name}</span>
                             {entry.qie_id && (
-                              <span className="text-xs font-medium text-brand">
-                                @{entry.qie_id}
-                              </span>
+                              <span className="text-xs font-medium text-brand">@{entry.qie_id}</span>
                             )}
                             {entry.qie_pass_verified && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
@@ -209,13 +257,9 @@ function AirdropLeaderboard() {
                           <div className="font-display text-2xl font-extrabold text-brand">
                             {entry.total_score}
                           </div>
-                          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                            Points
-                          </div>
+                          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Points</div>
                           {prize && (
-                            <div className="mt-1 text-xs font-bold text-gold">
-                              🏆 {prize} QIE
-                            </div>
+                            <div className="mt-1 text-xs font-bold text-gold">🏆 {prize} QIE</div>
                           )}
                         </div>
                       </div>
@@ -234,9 +278,6 @@ function AirdropLeaderboard() {
                 <li>Repost received: <strong className="text-brand">+15 points</strong></li>
                 <li>QIE Tip received (min. 0.1 QIE, non-self): <strong className="text-brand">+20 points</strong></li>
               </ul>
-              <p className="mt-3 text-xs">
-                Data is pulled directly from backend — 100% transparent, no manipulation.
-              </p>
             </div>
           </>
         )}
@@ -244,7 +285,7 @@ function AirdropLeaderboard() {
         {activeTab === "category2" && (
           <>
             <div className="mb-4 rounded-xl border border-gold/30 bg-gold/5 p-3 text-xs text-muted-foreground">
-              <strong className="text-foreground">Raffle:</strong> 15 winners @ 10 QIE each · <strong className="text-foreground">Max 3 tickets/day per user</strong> · Winners randomly selected at event end
+              <strong className="text-foreground">Raffle:</strong> 15 winners @ 10 QIE each · <strong className="text-foreground">Max 3 tickets/day per user</strong>
             </div>
 
             {loadingParticipants ? (
@@ -260,24 +301,15 @@ function AirdropLeaderboard() {
             ) : (
               <div className="space-y-3">
                 {participants.map((p, i) => (
-                  <div
-                    key={p.id}
-                    className="rounded-2xl border border-border/50 bg-card/60 p-4 sm:p-5 transition-all hover:border-gold/40"
-                  >
+                  <div key={p.id} className="rounded-2xl border border-border/50 bg-card/60 p-4 sm:p-5 transition-all hover:border-gold/40">
                     <div className="flex items-center gap-4">
                       <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gold/10 font-bold text-sm text-gold">
                         #{i + 1}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="font-bold truncate">
-                            {p.display_name}
-                          </span>
-                          {p.qie_id && (
-                            <span className="text-xs font-medium text-brand">
-                              @{p.qie_id}
-                            </span>
-                          )}
+                          <span className="font-bold truncate">{p.display_name}</span>
+                          {p.qie_id && <span className="text-xs font-medium text-brand">@{p.qie_id}</span>}
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5 font-mono">
                           {p.address.slice(0, 6)}…{p.address.slice(-4)}
@@ -304,10 +336,138 @@ function AirdropLeaderboard() {
                 <li>Post a Yap with that day's topic hashtag → <strong className="text-gold">+1 ticket</strong></li>
                 <li>Max <strong className="text-foreground">3 tickets per day</strong> per user</li>
                 <li>Must be KYC verified + have a .qie name</li>
-                <li>Winners are chosen <strong className="text-foreground">randomly</strong> from all tickets at event end (Dec 30, 2026)</li>
+                <li>Winners chosen <strong className="text-foreground">randomly</strong> at event end</li>
                 <li>Each winner receives <strong className="text-gold">10 QIE</strong></li>
               </ul>
             </div>
+          </>
+        )}
+
+        {activeTab === "winners" && (
+          <>
+            {loadingWinners ? (
+              <div className="flex justify-center py-20">
+                <Loader2 className="size-8 animate-spin text-emerald-500" />
+              </div>
+            ) : !winners.published ? (
+              <div className="rounded-2xl border border-border/50 bg-card/60 p-10 text-center">
+                <Award className="mx-auto size-12 text-muted-foreground/40 mb-3" />
+                <p className="text-muted-foreground font-semibold">
+                  Winners not published yet
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Winners will be announced after event ends (Dec 30, 2026)
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-center">
+                  <p className="text-sm font-semibold text-emerald-400">
+                    ✅ Winners announced
+                  </p>
+                  {winners.published_at && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Published: {new Date(winners.published_at).toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mb-8">
+                  <h2 className="font-display text-xl font-bold flex items-center gap-2 mb-4">
+                    <Trophy className="size-5 text-brand" />
+                    Category 1 — Creator Leaderboard Winners
+                  </h2>
+                  {winners.category1.length === 0 ? (
+                    <div className="rounded-xl border border-border/50 bg-card/60 p-6 text-center text-sm text-muted-foreground">
+                      No winners in this category
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {winners.category1.map((w) => (
+                        <div
+                          key={w.id}
+                          className={cn(
+                            "rounded-2xl border p-4 transition-all",
+                            w.rank === 1 && "border-gold/60 bg-gold/10",
+                            w.rank === 2 && "border-slate-400/40 bg-slate-400/5",
+                            w.rank === 3 && "border-orange-500/40 bg-orange-500/5",
+                            (w.rank || 99) > 3 && "border-border/50 bg-card/60"
+                          )}
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className="text-2xl shrink-0">
+                              {w.rank === 1 && "🥇"}
+                              {w.rank === 2 && "🥈"}
+                              {w.rank === 3 && "🥉"}
+                              {(w.rank || 99) > 3 && <span className="font-bold text-muted-foreground text-base">#{w.rank}</span>}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className="font-bold truncate">{w.display_name}</span>
+                                {w.qie_id && <span className="text-xs font-medium text-brand">@{w.qie_id}</span>}
+                              </div>
+                              <div className="text-xs text-muted-foreground mt-0.5 font-mono">
+                                {w.address.slice(0, 6)}…{w.address.slice(-4)}
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="font-display text-xl font-extrabold text-gold">
+                                {w.prize_qie} QIE
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mb-8">
+                  <h2 className="font-display text-xl font-bold flex items-center gap-2 mb-4">
+                    <Gift className="size-5 text-gold" />
+                    Category 2 — Daily Topic Bounty Winners
+                  </h2>
+                  {winners.category2.length === 0 ? (
+                    <div className="rounded-xl border border-border/50 bg-card/60 p-6 text-center text-sm text-muted-foreground">
+                      No winners in this category
+                    </div>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {winners.category2.map((w) => (
+                        <div
+                          key={w.id}
+                          className="rounded-2xl border border-gold/40 bg-gold/5 p-4"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gold/20 font-bold text-sm text-gold">
+                              #{w.rank}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-x-2">
+                                <span className="font-bold text-sm truncate">{w.display_name}</span>
+                                {w.qie_id && <span className="text-xs font-medium text-brand">@{w.qie_id}</span>}
+                              </div>
+                              <div className="text-xs text-muted-foreground font-mono">
+                                {w.address.slice(0, 6)}…{w.address.slice(-4)}
+                              </div>
+                            </div>
+                            <div className="font-display text-lg font-extrabold text-gold shrink-0">
+                              {w.prize_qie} QIE
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-border/50 bg-card/60 p-6 text-sm text-muted-foreground text-center">
+                  <p>
+                    🎉 Congratulation to all winners! Prize distribution will be processed by <strong className="text-foreground">QIE Yap team</strong>.
+                  </p>
+                </div>
+              </>
+            )}
           </>
         )}
       </div>
