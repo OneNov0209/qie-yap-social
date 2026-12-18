@@ -255,20 +255,20 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
     }
 
     if (key === "post_id" && val) {
-  const postId = String(val);
-  return (
-    <a
-      href={`https://qie.yap.onenov.xyz/yap/${postId}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 font-mono text-[11px] text-brand hover:bg-brand/10 hover:underline transition-colors"
-      title={`Open post: ${postId}`}
-    >
-      {postId.slice(0, 6)}…{postId.slice(-4)}
-      <ExternalLink className="size-3" />
-    </a>
-  );
-}
+      const postId = String(val);
+      return (
+        <a
+          href={`https://qie.yap.onenov.xyz/yap/${postId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 font-mono text-[11px] text-brand hover:bg-brand/10 hover:underline transition-colors"
+          title={`Open post: ${postId}`}
+        >
+          {postId.slice(0, 6)}…{postId.slice(-4)}
+          <ExternalLink className="size-3" />
+        </a>
+      );
+    }
 
     if (typeof val === "boolean") {
       return (
@@ -426,6 +426,7 @@ export function AdminTableView({ tableName }: AdminTableViewProps) {
   return (
     <div className="space-y-4 max-w-[1400px]">
       {tableName === "airdrop_topics" && <AddTopicForm onAdded={() => window.location.reload()} />}
+      {tableName === "airdrop_topics" && <PublishWinnersButton />}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[240px]">
@@ -792,6 +793,49 @@ function AddTopicForm({ onAdded }: { onAdded: () => void }) {
       >
         {saving ? "Saving..." : "Save Topic"}
       </button>
+    </div>
+  );
+}
+
+function PublishWinnersButton() {
+  const [publishing, setPublishing] = useState(false);
+  const [published, setPublished] = useState(false);
+
+  const publish = async () => {
+    if (!confirm("Publish winners NOW?\n\nThis will lock all winners based on current data. Cannot be undone!")) return;
+    setPublishing(true);
+    try {
+      const res = await adminFetch(`${API_BASE}/airdrop/winners/publish`, {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed");
+      toast.success(`Winners published! (${json.category1_count} + ${json.category2_count})`);
+      setPublished(true);
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="font-semibold text-sm text-emerald-400">🏆 Publish Winners</div>
+          <div className="text-xs text-muted-foreground mt-0.5">
+            Lock all winners after event ends. This cannot be undone.
+          </div>
+        </div>
+        <button
+          onClick={publish}
+          disabled={publishing || published}
+          className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
+        >
+          {publishing ? "Publishing..." : published ? "Published ✓" : "Publish Winners"}
+        </button>
+      </div>
     </div>
   );
 }
